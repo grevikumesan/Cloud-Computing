@@ -1,0 +1,90 @@
+name: CI/CD Deployment
+
+on:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  tests:
+    name: Run Tests & Build Assets
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v4
+
+    - name: Setup PHP
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: '8.4'
+        extensions: mbstring, xml, ctype, iconv, sqlite3, pdo_sqlite, bcmath, zip
+        tools: composer:v2
+        coverage: none
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+        cache: 'npm'
+
+    - name: Copy Environment File
+      run: php -r "file_exists('.env') || copy('.env.example', '.env');"
+
+    - name: Install Composer Dependencies
+      run: composer install --prefer-dist --no-interaction --no-progress
+
+    - name: Generate Application Key
+      run: php artisan key:generate
+
+    # Must run before the tests, because the form page loads the Vite manifest
+    - name: Build Frontend Assets
+      run: |
+        npm ci
+        npm run build
+
+    - name: Run Tests
+      run: php artisan test
+
+    - name: Upload Built Assets
+      uses: actions/upload-artifact@v4
+      with:
+        name: build
+        path: public/build
+
+  deploy:
+    name: Deploy to Server
+    needs: tests
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Download Built Assets
+      uses: actions/download-artifact@v4
+      with:
+        name: build
+        path: build
+
+    - name: Upload Built Assets to Server
+      uses: appleboy/scp-action@v1.0.0
+      with:
+        host: ${{ secrets.SSH_HOST }}
+        username: ${{ secrets.SSH_USERNAME }}
+        password: ${{ secrets.SSH_PASSWORD }}
+        port: 22
+        source: "build/*"
+        target: "/home/agrevi-laravel/htdocs/laravel.agrevi.my.id/public"
+        overwrite: true
+
+    - name: Deploy via SSH
+      uses: appleboy/ssh-action@v1.2.5
+      with:
+        host: ${{ secrets.SSH_HOST }}
+        username: ${{ secrets.SSH_USERNAME }}
+        password: ${{ secrets.SSH_PASSWORD }}
+        port: 22
+        script: |
+          set -e
+          cd /home/agrevi-laravel/htdocs/laravel.agrevi.my.id
+          git pull origin main
+          composer install --no-dev --optimize-autoloader --no-interaction
+          php artisan migrate --force
+          php artisan config:cache
