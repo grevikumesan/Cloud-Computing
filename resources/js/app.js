@@ -1,5 +1,32 @@
 import { createClient } from '@supabase/supabase-js';
 
+// Order summary next to the ticket form: quantity stepper and running total.
+const order = document.getElementById('ticket-form');
+
+if (order) {
+    const quantity = order.querySelector('#quantity');
+    const number = new Intl.NumberFormat('id-ID');
+    const rupiah = (amount) => `Rp${number.format(amount)}`; // same form as the category prices
+    const summary = (name) => document.querySelector(`[data-summary-${name}]`);
+
+    const update = () => {
+        const picked = order.querySelector('input[name="category"]:checked');
+        const count = Math.min(Math.max(Number(quantity.value) || 1, 1), 4);
+        summary('category').textContent = picked ? picked.dataset.name : 'Belum dipilih';
+        summary('quantity').textContent = `${count} tiket`;
+        summary('total').textContent = rupiah(picked ? picked.dataset.price * count : 0);
+    };
+
+    order.addEventListener('click', (event) => {
+        const step = event.target.closest('[data-step]');
+        if (!step) return;
+        step.dataset.step === '1' ? quantity.stepUp() : quantity.stepDown();
+        update();
+    });
+    order.addEventListener('input', update);
+    update();
+}
+
 const panel = document.getElementById('live-tickets');
 
 if (panel) {
@@ -7,8 +34,6 @@ if (panel) {
     const categories = JSON.parse(panel.dataset.categories);
     const list = panel.querySelector('[data-list]');
     const empty = panel.querySelector('[data-empty]');
-    const status = panel.querySelector('[data-status]');
-    const statusText = panel.querySelector('[data-status-text]');
     const seen = new Set();
     let firstLoad = true;
 
@@ -41,7 +66,7 @@ if (panel) {
         const end = element('div', 'stub-end');
         end.append(
             element('span', 'text-2xl font-semibold tabular-nums leading-none', ticket.quantity),
-            element('span', 'mt-1 text-xs text-muted-foreground', 'tiket'),
+            element('span', 'mt-1 text-xs opacity-75', 'tiket'),
         );
 
         // Tickets that arrive after the first load (over Realtime) get the stamp-in animation.
@@ -57,8 +82,6 @@ if (panel) {
             .order('id', { ascending: false });
 
         if (error) {
-            status.dataset.state = 'off';
-            statusText.textContent = 'Gagal memuat';
             console.error('Supabase read error:', error);
             return;
         }
@@ -77,11 +100,7 @@ if (panel) {
             console.log('Realtime event:', payload.eventType, payload);
             loadTickets();
         })
-        .subscribe((state) => {
-            const live = state === 'SUBSCRIBED';
-            status.dataset.state = live ? 'live' : 'off';
-            statusText.textContent = live ? 'Live' : 'Terputus';
-        });
+        .subscribe((state) => console.log('Realtime status:', state));
 
     loadTickets();
 }

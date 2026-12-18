@@ -3,7 +3,7 @@
 @section('title', 'Kebijakan Privasi')
 
 @section('content')
-<article class="card w-full max-w-2xl space-y-4 p-6 leading-relaxed sm:p-10">
+<article class="card mx-4 my-10 max-w-2xl space-y-4 p-6 leading-relaxed sm:mx-auto sm:p-10">
     <h1 class="text-3xl font-semibold tracking-tight">Kebijakan Privasi</h1>
     <p>Website ini adalah tugas mata kuliah Cloud Computing untuk simulasi registrasi tiket konser. Tidak ada transaksi atau pembayaran sungguhan.</p>
 

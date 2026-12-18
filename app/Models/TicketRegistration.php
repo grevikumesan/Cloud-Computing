@@ -14,6 +14,17 @@ class TicketRegistration extends Model
     use HasFactory;
 
     /**
+     * The (simulated) concert shown at the top of the login and ticket pages.
+     *
+     * @var array<string, string>
+     */
+    public const EVENT = [
+        'title' => 'Sing Along Pop Night 2027',
+        'venue' => 'Istora Senayan, Jakarta',
+        'date' => 'Sabtu, 23 Januari 2027, 19.00 WIB',
+    ];
+
+    /**
      * Available ticket categories.
      *
      * @var array<string, string>

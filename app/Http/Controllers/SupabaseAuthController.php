@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\TicketRegistration;
 use App\Services\SupabaseAuth;
 use Illuminate\Http\Client\Response;
 use Illuminate\Http\RedirectResponse;
@@ -20,7 +21,7 @@ class SupabaseAuthController extends Controller
             return redirect()->route('tickets.create');
         }
 
-        return view('auth.login');
+        return view('auth.login', ['categories' => TicketRegistration::CATEGORIES]);
     }
 
     /**
