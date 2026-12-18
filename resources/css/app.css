@@ -3,7 +3,146 @@
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
+/* shadcn/ui-style tokens, tuned to "paper ticket + ballpoint ink" */
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
+
+    --color-background: #f6f7f4;
+    --color-foreground: #1f2430;
+    --color-card: #ffffff;
+    --color-muted: #eef0eb;
+    --color-muted-foreground: #6b7180;
+    --color-border: #dcdfd8;
+    --color-input: #cfd3cb;
+    --color-primary: #2f49d1;
+    --color-primary-hover: #2638a8;
+    --color-primary-foreground: #ffffff;
+    --color-ring: #2f49d1;
+    --color-destructive: #c4372b;
+    --color-live: #1f9d57;
+
+    --radius-lg: 0.75rem;
+    --radius-md: 0.5rem;
+}
+
+@layer components {
+    .card {
+        @apply rounded-lg border border-border bg-card shadow-[0_1px_0_#dcdfd8];
+    }
+
+    .label {
+        @apply mb-1.5 block text-sm font-medium text-foreground;
+    }
+
+    .input {
+        @apply h-10 w-full rounded-md border border-input bg-card px-3 text-sm text-foreground shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/25 aria-invalid:border-destructive aria-invalid:ring-[3px] aria-invalid:ring-destructive/15;
+    }
+
+    .field-error {
+        @apply mt-1.5 text-sm text-destructive;
+    }
+
+    .btn {
+        @apply inline-flex h-10 items-center justify-center gap-2 rounded-md px-4 text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40 disabled:pointer-events-none disabled:opacity-50;
+    }
+
+    .btn-primary {
+        @apply bg-primary text-primary-foreground shadow-xs hover:bg-primary-hover;
+    }
+
+    .btn-outline {
+        @apply border border-input bg-card text-foreground shadow-xs hover:bg-muted;
+    }
+
+    .btn-ghost {
+        @apply text-muted-foreground hover:bg-muted hover:text-foreground;
+    }
+
+    .alert {
+        @apply rounded-md border px-4 py-3 text-sm;
+    }
+
+    .badge {
+        @apply inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-medium text-muted-foreground;
+    }
+
+    .badge > .dot {
+        @apply size-1.5 rounded-full bg-muted-foreground/50;
+    }
+
+    .badge[data-state='live'] {
+        @apply border-live/30 text-live;
+    }
+
+    .badge[data-state='live'] > .dot {
+        @apply bg-live;
+        animation: breathe 2s ease-in-out infinite;
+    }
+
+    .badge[data-state='off'] {
+        @apply border-destructive/30 text-destructive;
+    }
+
+    .badge[data-state='off'] > .dot {
+        @apply bg-destructive;
+    }
+
+    /* A ticket stub: body | dashed tear line with two notches | quantity */
+    .stub {
+        @apply grid grid-cols-[1fr_auto] rounded-md border border-border bg-card;
+    }
+
+    .stub-end {
+        @apply relative flex min-w-20 flex-col items-center justify-center border-l-2 border-dashed border-border px-4 py-3;
+    }
+
+    .stub-end::before,
+    .stub-end::after {
+        content: '';
+        @apply absolute -left-[9px] size-4 rounded-full border border-border bg-background;
+    }
+
+    .stub-end::before {
+        top: -9px;
+        clip-path: inset(50% 0 0 0);
+    }
+
+    .stub-end::after {
+        bottom: -9px;
+        clip-path: inset(0 0 50% 0);
+    }
+
+    /* The one orchestrated moment: a ticket that just arrived over Realtime gets stamped in. */
+    .stub-new {
+        animation: stamp 600ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+    }
+}
+
+@keyframes stamp {
+    0% {
+        opacity: 0;
+        transform: scale(1.06) rotate(-1.5deg);
+        background-color: #e8ecfb;
+    }
+    60% {
+        opacity: 1;
+        transform: scale(0.99) rotate(0.3deg);
+    }
+    100% {
+        transform: none;
+        background-color: #ffffff;
+    }
+}
+
+@keyframes breathe {
+    50% {
+        opacity: 0.35;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .stub-new,
+    .badge[data-state='live'] > .dot {
+        animation: none;
+    }
 }

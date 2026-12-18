@@ -145,3 +145,22 @@ test('logout revokes the supabase session and clears the laravel session', funct
 
     Http::assertSent(fn ($request) => str_ends_with($request->url(), '/auth/v1/logout') && $request->hasHeader('Authorization', 'Bearer tok'));
 });
+
+test('unreachable supabase shows a login error instead of a server error', function () {
+    Http::fake(['*' => Http::failedConnection()]);
+
+    $this->post(route('login.store'), ['email' => 'budi@example.com', 'password' => 'rahasia123'])
+        ->assertRedirect(route('login'))
+        ->assertSessionHasErrors('auth');
+});
+
+test('unreachable supabase during refresh sends the user back to login', function () {
+    Http::fake(['*' => Http::failedConnection()]);
+
+    $this->withSession(['supabase' => [
+        'access_token' => 'old', 'refresh_token' => 'r', 'expires_at' => time() - 10,
+        'user' => ['id' => 'x', 'email' => 'budi@example.com', 'name' => ''],
+    ]])->get(route('tickets.create'))
+        ->assertRedirect(route('login'))
+        ->assertSessionMissing('supabase');
+});

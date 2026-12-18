@@ -8,10 +8,47 @@ if (panel) {
     const list = panel.querySelector('[data-list]');
     const empty = panel.querySelector('[data-empty]');
     const status = panel.querySelector('[data-status]');
+    const statusText = panel.querySelector('[data-status-text]');
+    const seen = new Set();
+    let firstLoad = true;
+
+    // created_at comes back as WIB wall-clock time without an offset, so it is parsed and shown as-is (no time zone shift).
+    const formatDate = new Intl.DateTimeFormat('id-ID', {
+        day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
+    });
 
     // The logged-in user's JWT makes RLS return (and Realtime send) only this user's tickets.
     // shortcut: the token is not refreshed in the browser (it lasts ~1 hour); reloading the page gets a fresh one from Laravel.
     const supabase = createClient(url, key, { accessToken: async () => token });
+
+    const element = (tag, className, text) => {
+        const node = document.createElement(tag);
+        node.className = className;
+        if (text !== undefined) node.textContent = text;
+        return node;
+    };
+
+    const renderStub = (ticket) => {
+        const [name, price] = (categories[ticket.category] ?? ticket.category).split(' — ');
+
+        const body = element('div', 'min-w-0 px-4 py-3');
+        body.append(
+            element('p', 'font-semibold', name),
+            element('p', 'mt-0.5 text-sm text-muted-foreground', [price, formatDate.format(new Date(ticket.created_at))].filter(Boolean).join(', ')),
+            element('p', 'mt-2 text-xs tabular-nums text-muted-foreground', `No. ${String(ticket.id).padStart(6, '0')}`),
+        );
+
+        const end = element('div', 'stub-end');
+        end.append(
+            element('span', 'text-2xl font-semibold tabular-nums leading-none', ticket.quantity),
+            element('span', 'mt-1 text-xs text-muted-foreground', 'tiket'),
+        );
+
+        // Tickets that arrive after the first load (over Realtime) get the stamp-in animation.
+        const item = element('li', firstLoad || seen.has(ticket.id) ? 'stub' : 'stub stub-new');
+        item.append(body, end);
+        return item;
+    };
 
     const loadTickets = async () => {
         const { data, error } = await supabase
@@ -20,25 +57,15 @@ if (panel) {
             .order('id', { ascending: false });
 
         if (error) {
-            status.textContent = 'Gagal memuat';
+            status.dataset.state = 'off';
+            statusText.textContent = 'Gagal memuat';
             console.error('Supabase read error:', error);
             return;
         }
 
-        list.replaceChildren(...data.map((ticket) => {
-            const item = document.createElement('li');
-            item.className = 'flex justify-between gap-3 py-2.5';
-
-            const label = document.createElement('span');
-            label.textContent = `#${ticket.id} · ${categories[ticket.category] ?? ticket.category}`;
-
-            const quantity = document.createElement('span');
-            quantity.className = 'font-medium text-slate-900';
-            quantity.textContent = `${ticket.quantity} tiket`;
-
-            item.append(label, quantity);
-            return item;
-        }));
+        list.replaceChildren(...data.map(renderStub));
+        data.forEach((ticket) => seen.add(ticket.id));
+        firstLoad = false;
         empty.hidden = data.length > 0;
     };
 
@@ -52,11 +79,8 @@ if (panel) {
         })
         .subscribe((state) => {
             const live = state === 'SUBSCRIBED';
-            status.textContent = live ? '● Live' : 'Terputus';
-            status.classList.toggle('bg-green-100', live);
-            status.classList.toggle('text-green-800', live);
-            status.classList.toggle('bg-slate-100', !live);
-            status.classList.toggle('text-slate-600', !live);
+            status.dataset.state = live ? 'live' : 'off';
+            statusText.textContent = live ? 'Live' : 'Terputus';
         });
 
     loadTickets();

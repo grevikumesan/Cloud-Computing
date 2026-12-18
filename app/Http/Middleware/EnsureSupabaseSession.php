@@ -23,11 +23,12 @@ class EnsureSupabaseSession
 
         // Refresh a minute early so the token handed to the browser for Realtime is still valid.
         if ($session['expires_at'] <= time() + 60) {
-            $response = SupabaseAuth::client()->post('/token?grant_type=refresh_token', [
+            // An unreachable Supabase counts as a failed refresh (otherwise login <-> page would loop).
+            $response = rescue(fn () => SupabaseAuth::client()->post('/token?grant_type=refresh_token', [
                 'refresh_token' => $session['refresh_token'],
-            ]);
+            ]), report: false);
 
-            if ($response->failed() || ! SupabaseAuth::remember($request->session(), $response->json() ?? [])) {
+            if (! $response || $response->failed() || ! SupabaseAuth::remember($request->session(), $response->json() ?? [])) {
                 $request->session()->forget('supabase');
 
                 return redirect()->guest(route('login'))

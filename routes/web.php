@@ -15,5 +15,5 @@ Route::post('/logout', [SupabaseAuthController::class, 'logout'])->name('logout'
 
 Route::middleware('supabase.auth')->group(function () {
     Route::get('/', [TicketRegistrationController::class, 'create'])->name('tickets.create');
-    Route::post('/tickets', [TicketRegistrationController::class, 'store'])->name('tickets.store');
+    Route::post('/tickets', [TicketRegistrationController::class, 'store'])->middleware('throttle:5,1')->name('tickets.store');
 });

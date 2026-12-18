@@ -56,3 +56,11 @@ test('invalid registration shows validation errors', function () {
     $this->post(route('tickets.store'), ['quantity' => 10])
         ->assertSessionHasErrors(['name', 'email', 'phone', 'category', 'quantity']);
 });
+
+test('ticket submissions are rate limited because each one sends an email', function () {
+    foreach (range(1, 5) as $attempt) {
+        $this->post(route('tickets.store'))->assertRedirect();
+    }
+
+    $this->post(route('tickets.store'))->assertTooManyRequests();
+});
