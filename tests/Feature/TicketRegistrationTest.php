@@ -7,10 +7,23 @@ use Illuminate\Support\Facades\Mail;
 
 uses(RefreshDatabase::class);
 
+const SUPABASE_USER_ID = '7d3b6a3e-1f2c-4c5d-9e8f-0a1b2c3d4e5f';
+
+beforeEach(function () {
+    $this->withSession(['supabase' => [
+        'access_token' => 'test-access-token',
+        'refresh_token' => 'test-refresh-token',
+        'expires_at' => time() + 3600,
+        'user' => ['id' => SUPABASE_USER_ID, 'email' => 'budi@example.com', 'name' => 'Budi Santoso'],
+    ]]);
+});
+
 test('registration form can be displayed', function () {
     $this->get(route('tickets.create'))
         ->assertOk()
-        ->assertSee('Registrasi Tiket Konser');
+        ->assertSee('Registrasi Tiket Konser')
+        ->assertSee('Tiket saya')
+        ->assertSee('value="budi@example.com"', false);
 });
 
 test('ticket registration can be stored', function () {
@@ -25,7 +38,7 @@ test('ticket registration can be stored', function () {
     ])->assertRedirect(route('tickets.create'))
         ->assertSessionHas('success');
 
-    expect(TicketRegistration::where('email', 'budi@example.com')->exists())->toBeTrue();
+    expect(TicketRegistration::where('email', 'budi@example.com')->value('user_id'))->toBe(SUPABASE_USER_ID);
 
     Mail::assertSent(TicketRegistered::class, fn (TicketRegistered $mail) => $mail->hasTo('budi@example.com'));
 });

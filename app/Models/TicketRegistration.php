@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-#[Fillable(['name', 'email', 'phone', 'category', 'quantity'])]
+#[Fillable(['name', 'email', 'phone', 'category', 'quantity', 'user_id'])]
 class TicketRegistration extends Model
 {
     /** @use HasFactory<TicketRegistrationFactory> */

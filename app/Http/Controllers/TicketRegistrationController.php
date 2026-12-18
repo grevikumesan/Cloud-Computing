@@ -19,6 +19,7 @@ class TicketRegistrationController extends Controller
     {
         return view('tickets.create', [
             'categories' => TicketRegistration::CATEGORIES,
+            'user' => session('supabase.user'),
         ]);
     }
 
@@ -27,7 +28,10 @@ class TicketRegistrationController extends Controller
      */
     public function store(StoreTicketRegistrationRequest $request): RedirectResponse
     {
-        $ticketRegistration = TicketRegistration::create($request->validated());
+        $ticketRegistration = TicketRegistration::create([
+            ...$request->validated(),
+            'user_id' => $request->session()->get('supabase.user.id'),
+        ]);
 
         try {
             Mail::to($ticketRegistration->email)->send(new TicketRegistered($ticketRegistration));
